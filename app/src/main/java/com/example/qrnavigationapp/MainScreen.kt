@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,9 +27,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.TextUnit
+import kotlinx.coroutines.launch
 
 val AppDarkGreen = Color(0xFF2E821D)
 val AppLightGreen = Color(0xFFD4F8C4)
@@ -44,13 +46,24 @@ data class StudyMaterial(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
-    userName: String? = "Сергей",
-    onMenuClick: () -> Unit = {},
+    userFullName: String = "Иванов Сергей",
+    userFirstName: String? = null,
     onLogoutClick: () -> Unit = {},
     onScanQrClick: () -> Unit = {},
     onOpenMaterial: (StudyMaterial) -> Unit = {},
-    onAiAssistClick: (StudyMaterial) -> Unit = {}
+    onAiAssistClick: (StudyMaterial) -> Unit = {},
+    onSearchClick: () -> Unit = {}
 ) {
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+
+    val displayFirstName = remember(userFullName, userFirstName) {
+        userFirstName ?: run {
+            val parts = userFullName.trim().split("\\s+".toRegex())
+            if (parts.size >= 2) parts[1] else parts.firstOrNull() ?: userFullName
+        }
+    }
+
     val materials = listOf(
         StudyMaterial("1", "Электролиз", "2 ч. назад"),
         StudyMaterial("2", "Электромагнетизм", "2 дн. назад"),
@@ -58,12 +71,88 @@ fun MainScreen(
         StudyMaterial("4", "Водород в химии", "10 дн. назад")
     )
 
-    Scaffold(
-        containerColor = AppLightGreen,
-        topBar = {
-            TopAppBar(
-                title = {
-                    if (userName != null) {
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet(
+                drawerContainerColor = AppLightGreen,
+                drawerShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
+                windowInsets = WindowInsets(0.dp),
+                modifier = Modifier.width(250.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(color = AppDarkGreen)
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFFFCC80)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Person,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(12.dp))
+
+                        Box(modifier = Modifier.weight(1f)) {
+                            AutoResizingText(
+                                text = userFullName,
+                                targetFontSize = 17.sp,
+                                minFontSize = 11.sp,
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                ) {
+                    SidebarButton(
+                        icon = Icons.Default.Search,
+                        title = "Поиск",
+                        onClick = {
+                            scope.launch { drawerState.close() }
+                            onSearchClick()
+                        }
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    SidebarButton(
+                        icon = Icons.Default.AutoAwesome,
+                        title = "ИИ-ассистент",
+                        onClick = {
+                            scope.launch { drawerState.close() }
+                        }
+                    )
+                }
+            }
+        }
+    ) {
+        Scaffold(
+            containerColor = AppLightGreen,
+            topBar = {
+                TopAppBar(
+                    title = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth(),
@@ -82,73 +171,125 @@ fun MainScreen(
                                     tint = Color.White
                                 )
                             }
-
                             Spacer(modifier = Modifier.width(8.dp))
-
                             Box(modifier = Modifier.widthIn(max = 130.dp)) {
                                 AutoResizingText(
-                                    text = userName,
+                                    text = displayFirstName,
                                     targetFontSize = 16.sp,
                                     minFontSize = 10.sp,
                                     color = Color.White
                                 )
                             }
-
                             Spacer(modifier = Modifier.width(4.dp))
                         }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onMenuClick) {
-                        Icon(
-                            imageVector = Icons.Default.Menu,
-                            contentDescription = "Меню",
-                            tint = Color.White,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onLogoutClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                            contentDescription = "Выход",
-                            tint = Color.White,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = AppDarkGreen
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                            Icon(
+                                imageVector = Icons.Default.Menu,
+                                contentDescription = "Открыть меню",
+                                tint = Color.White,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = onLogoutClick) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                                contentDescription = "Выход",
+                                tint = Color.White,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = AppDarkGreen
+                    )
                 )
-            )
-        }
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 16.dp, bottom = 100.dp)
-        ) {
-            item {
-                Text(
-                    text = "Просмотренные",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Normal,
-                    color = Color.Black,
-                    modifier = Modifier.padding(bottom = 16.dp, start = 4.dp)
-                )
+            },
+            floatingActionButtonPosition = FabPosition.Center,
+            floatingActionButton = {
+                FloatingActionButton(
+                    onClick = onScanQrClick,
+                    shape = CircleShape,
+                    containerColor = Color.White,
+                    contentColor = Color.Black,
+                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
+                    modifier = Modifier
+                        .size(80.dp)
+                        .padding(bottom = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.QrCodeScanner,
+                        contentDescription = "QR-сканер",
+                        modifier = Modifier.size(44.dp)
+                    )
+                }
             }
+        ) { innerPadding ->
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(horizontal = 16.dp),
+                contentPadding = PaddingValues(top = 16.dp, bottom = 100.dp)
+            ) {
+                item {
+                    Text(
+                        text = "Просмотренные",
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = Color.Black,
+                        modifier = Modifier.padding(bottom = 16.dp, start = 4.dp)
+                    )
+                }
 
-            items(materials) { material ->
-                MaterialCardItem(
-                    material = material,
-                    onOpenClick = { onOpenMaterial(material) },
-                    onAiClick = { onAiAssistClick(material) }
-                )
-                Spacer(modifier = Modifier.height(12.dp))
+                items(materials) { material ->
+                    MaterialCardItem(
+                        material = material,
+                        onOpenClick = { onOpenMaterial(material) },
+                        onAiClick = { onAiAssistClick(material) }
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
             }
+        }
+    }
+}
+
+@Composable
+fun SidebarButton(
+    icon: ImageVector,
+    title: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = AppDarkGreen,
+        shadowElevation = 3.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(64.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = Color.White,
+                modifier = Modifier.size(32.dp)
+            )
+            Spacer(modifier = Modifier.width(16.dp))
+            Text(
+                text = title,
+                color = Color.White,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Normal
+            )
         }
     }
 }

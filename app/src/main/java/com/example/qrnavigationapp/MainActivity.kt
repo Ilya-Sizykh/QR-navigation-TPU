@@ -12,10 +12,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MainScreen(
-                userName = "Сергей",
-                onMenuClick = {
-                    Toast.makeText(this, "Нажато меню", Toast.LENGTH_SHORT).show()
-                },
+                userFullName = "Иванов Сергей",
                 onLogoutClick = {
                     Toast.makeText(this, "Нажат выход", Toast.LENGTH_SHORT).show()
                 },
@@ -27,6 +24,9 @@ class MainActivity : ComponentActivity() {
                 },
                 onAiAssistClick = { material ->
                     Toast.makeText(this, "ИИ для: ${material.title}", Toast.LENGTH_SHORT).show()
+                },
+                onSearchClick = {
+                    Toast.makeText(this, "Нажат поиск", Toast.LENGTH_SHORT).show()
                 }
             )
         }

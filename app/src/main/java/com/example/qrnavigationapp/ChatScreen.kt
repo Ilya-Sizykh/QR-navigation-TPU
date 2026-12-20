@@ -237,6 +237,7 @@ fun ChatContent(
                                         )
                                     }
                                 } catch (e: GigaChatHttpException) {
+                                    Log.e("GigaChat", "Чат с вложением отклонён (код ${e.code}): ${e.message}")
                                     if (e.code in intArrayOf(400, 403, 413, 422)) {
                                         // документ не подошёл (контекст/лимиты) — откат на текстовый контекст
                                         withContext(Dispatchers.IO) {
@@ -270,6 +271,7 @@ fun ChatContent(
                         }
                         result.fold(
                             onSuccess = { reply ->
+                                Log.i("GigaChat", "ответ: ${reply.take(400)}")
                                 val assistantMessage = ChatMessage("assistant", reply)
                                 messages.add(assistantMessage)
                                 container.chats.append(chatId, assistantMessage)

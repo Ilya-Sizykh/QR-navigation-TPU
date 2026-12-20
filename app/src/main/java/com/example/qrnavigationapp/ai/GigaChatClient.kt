@@ -68,6 +68,8 @@ class GigaChatClient(private val authKey: String = Secrets.GIGACHAT_AUTH_KEY) {
                 payloadJson.put("function_call", "auto")
             }
             val payload = payloadJson.toString().toRequestBody(JSON_MEDIA)
+            Log.i("GigaChat", "→ model=$model, вложение=${attachmentId != null}, " +
+                "function_call=${attachmentId != null}, сообщений=${messages.length()}")
 
             var retriedUnauthorized = false
             while (true) {
@@ -144,6 +146,7 @@ class GigaChatClient(private val authKey: String = Secrets.GIGACHAT_AUTH_KEY) {
                     "Ошибка GigaChat (код ${resp.code}): ${text.take(200)}"
                 )
             }
+            Log.d("GigaChat", "← ${text.take(600)}")
             return JSONObject(text)
                 .getJSONArray("choices")
                 .getJSONObject(0)

@@ -1,5 +1,6 @@
 package com.example.qrnavigationapp.ai
 
+import android.util.Log
 import com.example.qrnavigationapp.data.ChatMessage
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody

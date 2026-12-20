@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GigaChat (api.giga.chat) и OAuth Сбера (ngw.devices.sberbank.ru) используют
+  сертификаты НУЦ Минцифры (Russian Trusted Root CA), которых нет в системном
+  хранилище Android. Корень устанавливается на телефон как пользовательский
+  CA (файлы docs/certs/*.cer), а этот конфиг разрешает приложению доверять
+  пользовательским CA — но ТОЛЬКО для доменов GigaChat/Сбера.
+-->
+<network-security-config>
+    <domain-config>
+        <domain includeSubdomains="true">giga.chat</domain>
+        <domain includeSubdomains="true">sberbank.ru</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

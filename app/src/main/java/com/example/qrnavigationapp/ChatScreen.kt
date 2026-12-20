@@ -1,5 +1,6 @@
 package com.example.qrnavigationapp
 
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -81,6 +82,7 @@ private suspend fun resolveGigaFile(container: AppContainer, lab: Lab): String? 
     val bytes = withContext(Dispatchers.IO) { pdf.readBytes() }
     val uploaded = withContext(Dispatchers.IO) {
         runCatching { container.ai.uploadPdf(bytes, "methodichka-${lab.id}.pdf") }
+            .onFailure { Log.w("GigaChat", "Загрузка PDF в хранилище GigaChat не удалась", it) }
             .getOrNull()
     } ?: return null
 
@@ -248,9 +250,18 @@ fun ChatContent(
                                 }
                             } else {
                                 // 2) запасной путь: текст методички (file.txt) в [КОНТЕКСТ]
+                                val txtContext = readContext(container, chatId)
+                                if (txtContext == null) {
+                                    Log.w("GigaChat", "Методичка не приложена: PDF не загрузился и file.txt отсутствует")
+                                    Toast.makeText(
+                                        context,
+                                        "Методичка не приложена к запросу — ответ будет без контекста",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
                                 withContext(Dispatchers.IO) {
                                     container.ai.complete(
-                                        MentorPrompt.build(readContext(container, chatId)),
+                                        MentorPrompt.build(txtContext),
                                         history,
                                         null
                                     )

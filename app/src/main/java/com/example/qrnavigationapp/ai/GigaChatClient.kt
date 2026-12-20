@@ -65,7 +65,6 @@ class GigaChatClient(private val authKey: String = Secrets.GIGACHAT_AUTH_KEY) {
                 .put("messages", messages)
                 .put("stream", false)
             if (attachmentId != null) {
-                payloadJson.put("attachments", JSONArray().put(attachmentId))
                 payloadJson.put("function_call", "auto")
             }
             val payload = payloadJson.toString().toRequestBody(JSON_MEDIA)

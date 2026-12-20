@@ -2,7 +2,21 @@ package com.example.qrnavigationapp
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -11,13 +25,36 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ZoomIn
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FabPosition
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,7 +63,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,6 +78,90 @@ data class StudyMaterial(
     val title: String,
     val timeAgo: String
 )
+
+@Composable
+fun AppDrawerSheetContent(
+    userFullName: String,
+    onSearchClick: () -> Unit,
+    onRecentClick: () -> Unit,
+    onAiAssistClick: () -> Unit
+) {
+    ModalDrawerSheet(
+        drawerContainerColor = AppLightGreen,
+        drawerShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
+        windowInsets = WindowInsets(0.dp),
+        modifier = Modifier.width(250.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(color = AppDarkGreen)
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFFFCC80)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Box(modifier = Modifier.weight(1f)) {
+                    AutoResizingText(
+                        text = userFullName,
+                        targetFontSize = 17.sp,
+                        minFontSize = 11.sp,
+                        color = Color.White
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+        ) {
+            SidebarButton(
+                icon = Icons.Default.Search,
+                title = "Поиск",
+                onClick = onSearchClick
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            SidebarButton(
+                icon = Icons.Default.History,
+                title = "Недавние",
+                onClick = onRecentClick
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            SidebarButton(
+                icon = Icons.Default.AutoAwesome,
+                title = "ИИ-ассистент",
+                onClick = onAiAssistClick
+            )
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,78 +194,20 @@ fun MainScreen(
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
-            ModalDrawerSheet(
-                drawerContainerColor = AppLightGreen,
-                drawerShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
-                windowInsets = WindowInsets(0.dp),
-                modifier = Modifier.width(250.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(color = AppDarkGreen)
-                        .statusBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFFFCC80)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Person,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(12.dp))
-
-                        Box(modifier = Modifier.weight(1f)) {
-                            AutoResizingText(
-                                text = userFullName,
-                                targetFontSize = 17.sp,
-                                minFontSize = 11.sp,
-                                color = Color.White
-                            )
-                        }
-                    }
+            AppDrawerSheetContent(
+                userFullName = userFullName,
+                onSearchClick = {
+                    scope.launch { drawerState.close() }
+                    onSearchClick()
+                },
+                onRecentClick = {
+                    scope.launch { drawerState.close() }
+                },
+                onAiAssistClick = {
+                    scope.launch { drawerState.close() }
+                    onAiAssistClick(StudyMaterial("0", "Общий ассистент", ""))
                 }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                ) {
-                    SidebarButton(
-                        icon = Icons.Default.Search,
-                        title = "Поиск",
-                        onClick = {
-                            scope.launch { drawerState.close() }
-                            onSearchClick()
-                        }
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    SidebarButton(
-                        icon = Icons.Default.AutoAwesome,
-                        title = "ИИ-ассистент",
-                        onClick = {
-                            scope.launch { drawerState.close() }
-                        }
-                    )
-                }
-            }
+            )
         }
     ) {
         Scaffold(
@@ -187,7 +249,7 @@ fun MainScreen(
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
                             Icon(
                                 imageVector = Icons.Default.Menu,
-                                contentDescription = "Открыть меню",
+                                contentDescription = null,
                                 tint = Color.White,
                                 modifier = Modifier.size(28.dp)
                             )
@@ -197,7 +259,7 @@ fun MainScreen(
                         IconButton(onClick = onLogoutClick) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                                contentDescription = "Выход",
+                                contentDescription = null,
                                 tint = Color.White,
                                 modifier = Modifier.size(28.dp)
                             )
@@ -222,7 +284,7 @@ fun MainScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.QrCodeScanner,
-                        contentDescription = "QR-сканер",
+                        contentDescription = null,
                         modifier = Modifier.size(44.dp)
                     )
                 }
@@ -279,7 +341,7 @@ fun SidebarButton(
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = title,
+                contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(32.dp)
             )
@@ -386,7 +448,7 @@ fun CardActionButton(
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = label,
+                contentDescription = null,
                 tint = AppDarkGreen,
                 modifier = Modifier.size(24.dp)
             )
@@ -435,10 +497,4 @@ fun AutoResizingText(
             }
         }
     )
-}
-
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-fun MainScreenPreview() {
-    MainScreen()
 }

@@ -57,6 +57,16 @@ class GigaChatClient(private val authKey: String = Secrets.GIGACHAT_AUTH_KEY) {
         history.takeLast(HISTORY_LIMIT).forEach { m ->
             messages.put(JSONObject().put("role", m.role).put("content", m.text))
         }
+        // Доки GigaChat: id файла кладётся в массив attachments ПОСЛЕДНЕГО
+        // пользовательского сообщения (не в корень запроса) — иначе сервер
+        // не видит документ и get_file_content не срабатывает.
+        if (attachmentId != null && messages.length() > 0) {
+            val target = (0 until messages.length())
+                .map { messages.getJSONObject(it) }
+                .lastOrNull { it.optString("role") == "user" }
+                ?: messages.getJSONObject(messages.length() - 1)
+            target.put("attachments", JSONArray().put(attachmentId))
+        }
         var lastError: Exception? = null
         // На api.giga.chat старые имена моделей (GigaChat и др.) дают 404 "No such model" —
         // пробуем актуальные по порядку: freemium-модель для физлиц, затем базовая GigaChat-2.
@@ -69,7 +79,7 @@ class GigaChatClient(private val authKey: String = Secrets.GIGACHAT_AUTH_KEY) {
                 payloadJson.put("function_call", "auto")
             }
             val payload = payloadJson.toString().toRequestBody(JSON_MEDIA)
-            Log.i("GigaChat", "→ model=$model, вложение=${attachmentId != null}, " +
+            Log.i("GigaChat", "→ model=$model, вложение=${attachmentId ?: "нет"}, " +
                 "function_call=${attachmentId != null}, сообщений=${messages.length()}")
 
             var retriedUnauthorized = false

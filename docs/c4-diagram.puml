@@ -1,0 +1,37 @@
+@startuml
+title QR-навигация учебных материалов — C4 (контейнеры)
+!include <C4/C4_Container>
+
+LAYOUT_WITH_LEGEND()
+
+Person(student, "Студент", "сканирует QR, читает методичку, спрашивает ИИ")
+Person(teacher, "Преподаватель", "готовит QR, кладёт PDF на cs.tpu.ru")
+
+System_Boundary(app, "Android-приложение\nKotlin · Jetpack Compose · API 24+") {
+    Container(scanner, "Сканер QR", "CameraX + ML Kit", "зелёная рамка, распознаёт ссылку на cs.tpu.ru")
+    Container(catalog, "Каталог и поиск", "JSON на диске", "скачанные методички, проверка обновлений (HEAD), поиск по названию")
+    Container(pdfview, "Просмотр PDF", "PdfRenderer", "листание, счётчик страниц, кнопка «ИИ»")
+    Container(chat, "Чат с ИИ-наставником", "GigaChatClient", "OAuth-токен, история диалогов, правила-наставник, вложение PDF")
+    Container(storage, "Локальное хранилище", "файлы + JSON", "PDF/TXT методичек, история чатов (chats/*.json), кэш файлов GigaChat")
+}
+
+System_Ext(cs, "cs.tpu.ru", "хранилище методичек (PDF), университетское, HTTPS, каталог scan-only")
+System_Ext(giga, "GigaChat API · Сбер", "чат-модель + Files API (чтение PDF), OAuth, freemium, работает в РФ")
+System_Ext(tool, "Инструмент преподавателя", "Kotlin-сервер (вне телефона): ссылка → QR для печати, PDF → TXT запасной контекст")
+
+' ── маршрут данных из демо: QR → скачивание → чтение → вопрос → подсказка ──
+Rel(student, scanner, "сканирует QR на установке")
+Rel(scanner, catalog, "ссылка из QR → загрузка PDF")
+Rel(catalog, pdfview, "открывает методичку")
+Rel(pdfview, chat, "вопрос по теме → кнопка «ИИ»")
+Rel(catalog, cs, "GET PDF · HEAD — проверка версий")
+Rel(chat, giga, "вопрос + вложение PDF (Files API)")
+Rel(giga, chat, "подсказка-наставник (2–4 предложения)")
+
+' ── прочие связи ──
+Rel(chat, storage, "сохраняет историю и файлы")
+Rel(teacher, cs, "кладёт PDF методичек")
+Rel(teacher, tool, "ссылка → QR, PDF → TXT")
+Rel(tool, student, "QR печатается рядом с установкой", $dashed = true)
+
+@enduml

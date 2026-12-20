@@ -13,6 +13,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.qrnavigationapp.data.SyncState
 
 /**
  * Корневой экран: навигация между всеми страницами + обработка ссылок
@@ -261,7 +262,7 @@ sealed interface QrTarget {
 /**
  * Разбирает содержимое QR-кода:
  *  - qrtpu://lab/{id}, intent://lab/{id}..., .../lab/{id}, чистый id → [QrTarget.LabId];
- *  - https://.../*.pdf ( университетское хранилище ) → [QrTarget.PdfUrl].
+ *  - прямые https-ссылки на файлы .pdf ( университетское хранилище ) → [QrTarget.PdfUrl].
  */
 fun parseQrContent(raw: String): QrTarget? {
     val trimmed = raw.trim()

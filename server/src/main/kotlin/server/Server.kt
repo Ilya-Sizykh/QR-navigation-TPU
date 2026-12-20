@@ -19,7 +19,7 @@ import java.util.concurrent.Executors
  * Мини-сервер методических указаний (без внешних веб-фреймворков, только JDK + PDFBox + ZXing).
  *
  * Запуск:  ./gradlew :server:run
- * Папка с методичками (PDF):  server/materials/*.pdf
+ * Папка с методичками (PDF):  server/materials/ (файлы .pdf)
  *
  * Эндпоинты:
  *   GET /               — рабочая страница: список PDF, тексты для ИИ, генератор QR

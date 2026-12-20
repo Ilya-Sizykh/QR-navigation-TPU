@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
         pendingQr.value = pendingFrom(intent)
     }
 
-    /** qrtpu://lab/{id} либо https://.../*.pdf из университетского хранилища. */
+    /** qrtpu://lab/{id} либо прямая https-ссылка на .pdf из университетского хранилища. */
     private fun pendingFrom(intent: Intent?): PendingQr? {
         val data = intent?.data ?: return null
         val raw = data.toString()

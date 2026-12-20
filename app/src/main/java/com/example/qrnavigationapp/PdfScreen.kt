@@ -299,7 +299,8 @@ private class PdfHolder(file: File) {
         ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
     private val renderer = PdfRenderer(pfd)
     private val sizeCache = HashMap<Int, Pair<Int, Int>>()
-    private val bitmapCache = object : android.util.LruCache<Int, Bitmap>(12) {
+    // maxSize в килобайтах (sizeOf ниже возвращает byteCount/1024) — ~48 МБ под страницы
+    private val bitmapCache = object : android.util.LruCache<Int, Bitmap>(48 * 1024) {
         override fun sizeOf(key: Int, value: Bitmap): Int = value.byteCount / 1024
     }
 
@@ -322,7 +323,7 @@ private class PdfHolder(file: File) {
         try {
             val scale = targetWidth.toFloat() / page.width
             val height = (page.height * scale).toInt().coerceAtLeast(1)
-            val bmp = Bitmap.createBitmap(targetWidth, height, Bitmap.Config.RGB_565)
+            val bmp = Bitmap.createBitmap(targetWidth, height, Bitmap.Config.ARGB_8888)
             val matrix = android.graphics.Matrix()
             matrix.setScale(scale, scale)
             page.render(bmp, null, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)

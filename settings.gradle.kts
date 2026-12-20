@@ -24,4 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "QRNavigationApp"
 include(":app")
- 
+include(":server")

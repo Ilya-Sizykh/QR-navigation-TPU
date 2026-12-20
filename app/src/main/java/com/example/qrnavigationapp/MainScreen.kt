@@ -1,23 +1,44 @@
 package com.example.qrnavigationapp
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ZoomIn
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,236 +47,170 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
+import com.example.qrnavigationapp.data.Lab
+import com.example.qrnavigationapp.data.formatAgo
 
 val AppDarkGreen = Color(0xFF2E821D)
 val AppLightGreen = Color(0xFFD4F8C4)
 val CardTextColor = Color.White
 val SubtitleTextColor = Color(0xFFE0E0E0)
+val FieldCream = Color(0xFFF4FFE9)
 
-data class StudyMaterial(
-    val id: String,
-    val title: String,
-    val timeAgo: String
-)
-
-@OptIn(ExperimentalMaterial3Api::class)
+/** Контент главного экрана: список «Просмотренные». */
 @Composable
-fun MainScreen(
-    userFullName: String = "Иванов Сергей",
-    userFirstName: String? = null,
-    onLogoutClick: () -> Unit = {},
-    onScanQrClick: () -> Unit = {},
-    onOpenMaterial: (StudyMaterial) -> Unit = {},
-    onAiAssistClick: (StudyMaterial) -> Unit = {},
-    onSearchClick: () -> Unit = {}
+fun MainContent(
+    labs: List<Lab>,
+    viewed: Map<String, Long>,
+    contentPadding: PaddingValues,
+    onOpen: (Lab) -> Unit,
+    onAi: (Lab) -> Unit,
+    onRename: (Lab, String) -> Unit
 ) {
-    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
-    val scope = rememberCoroutineScope()
+    var renameTarget by remember { mutableStateOf<Lab?>(null) }
 
-    val displayFirstName = remember(userFullName, userFirstName) {
-        userFirstName ?: run {
-            val parts = userFullName.trim().split("\\s+".toRegex())
-            if (parts.size >= 2) parts[1] else parts.firstOrNull() ?: userFullName
-        }
-    }
-
-    val materials = listOf(
-        StudyMaterial("1", "Электролиз", "2 ч. назад"),
-        StudyMaterial("2", "Электромагнетизм", "2 дн. назад"),
-        StudyMaterial("3", "Программирование микроконтроллеров", "5 дн. назад"),
-        StudyMaterial("4", "Водород в химии", "10 дн. назад")
-    )
-
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        drawerContent = {
-            ModalDrawerSheet(
-                drawerContainerColor = AppLightGreen,
-                drawerShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
-                windowInsets = WindowInsets(0.dp),
-                modifier = Modifier.width(250.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(color = AppDarkGreen)
-                        .statusBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFFFCC80)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Person,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(12.dp))
-
-                        Box(modifier = Modifier.weight(1f)) {
-                            AutoResizingText(
-                                text = userFullName,
-                                targetFontSize = 17.sp,
-                                minFontSize = 11.sp,
-                                color = Color.White
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                ) {
-                    SidebarButton(
-                        icon = Icons.Default.Search,
-                        title = "Поиск",
-                        onClick = {
-                            scope.launch { drawerState.close() }
-                            onSearchClick()
-                        }
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    SidebarButton(
-                        icon = Icons.Default.AutoAwesome,
-                        title = "ИИ-ассистент",
-                        onClick = {
-                            scope.launch { drawerState.close() }
-                        }
-                    )
-                }
-            }
-        }
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(
+            top = contentPadding.calculateTopPadding() + 16.dp,
+            bottom = contentPadding.calculateBottomPadding() + 100.dp
+        )
     ) {
-        Scaffold(
-            containerColor = AppLightGreen,
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFFFFCC80)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Person,
-                                    contentDescription = null,
-                                    tint = Color.White
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Box(modifier = Modifier.widthIn(max = 130.dp)) {
-                                AutoResizingText(
-                                    text = displayFirstName,
-                                    targetFontSize = 16.sp,
-                                    minFontSize = 10.sp,
-                                    color = Color.White
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(4.dp))
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Icon(
-                                imageVector = Icons.Default.Menu,
-                                contentDescription = "Открыть меню",
-                                tint = Color.White,
-                                modifier = Modifier.size(28.dp)
-                            )
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = onLogoutClick) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                                contentDescription = "Выход",
-                                tint = Color.White,
-                                modifier = Modifier.size(28.dp)
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = AppDarkGreen
-                    )
-                )
-            },
-            floatingActionButtonPosition = FabPosition.Center,
-            floatingActionButton = {
-                FloatingActionButton(
-                    onClick = onScanQrClick,
-                    shape = CircleShape,
-                    containerColor = Color.White,
-                    contentColor = Color.Black,
-                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
-                    modifier = Modifier
-                        .size(80.dp)
-                        .padding(bottom = 8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.QrCodeScanner,
-                        contentDescription = "QR-сканер",
-                        modifier = Modifier.size(44.dp)
-                    )
-                }
-            }
-        ) { innerPadding ->
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(top = 16.dp, bottom = 100.dp)
-            ) {
-                item {
-                    Text(
-                        text = "Просмотренные",
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Normal,
-                        color = Color.Black,
-                        modifier = Modifier.padding(bottom = 16.dp, start = 4.dp)
-                    )
-                }
+        item {
+            Text(
+                text = "Просмотренные",
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Normal,
+                color = Color.Black,
+                modifier = Modifier.padding(bottom = 16.dp, start = 4.dp)
+            )
+        }
 
-                items(materials) { material ->
-                    MaterialCardItem(
-                        material = material,
-                        onOpenClick = { onOpenMaterial(material) },
-                        onAiClick = { onAiAssistClick(material) }
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
+        if (labs.isEmpty()) {
+            item {
+                Text(
+                    text = "Пока пусто.\nОтсканируйте QR-код методички кнопкой ниже — она появится здесь.\nДолгим нажатием по карточке можно переименовать методичку.",
+                    fontSize = 15.sp,
+                    color = Color(0xFF4A6B40),
+                    lineHeight = 22.sp,
+                    modifier = Modifier.padding(start = 4.dp, top = 8.dp)
+                )
             }
         }
+
+        items(labs, key = { it.id }) { lab ->
+            MaterialCardItem(
+                lab = lab,
+                subtitle = "Смотрели: ${formatAgo(viewed[lab.id] ?: System.currentTimeMillis())}",
+                onOpenClick = { onOpen(lab) },
+                onAiClick = { onAi(lab) },
+                onLongClick = { renameTarget = lab }
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+        }
     }
+
+    renameTarget?.let { target ->
+        RenameDialog(
+            lab = target,
+            onSave = { newTitle -> onRename(target, newTitle) },
+            onDismiss = { renameTarget = null }
+        )
+    }
+}
+
+/** Общий список карточек методичек (используется в поиске и выборе лабы для ИИ). */
+@Composable
+fun LabCardsList(
+    labs: List<Lab>,
+    viewed: Map<String, Long>,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    onOpen: (Lab) -> Unit,
+    onAi: (Lab) -> Unit,
+    onRename: (Lab, String) -> Unit = { _, _ -> }
+) {
+    var renameTarget by remember { mutableStateOf<Lab?>(null) }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 100.dp)
+    ) {
+        items(labs, key = { it.id }) { lab ->
+            val seen = viewed[lab.id]
+            MaterialCardItem(
+                lab = lab,
+                subtitle = if (seen != null) "Смотрели: ${formatAgo(seen)}" else "Ещё не открывали",
+                onOpenClick = { onOpen(lab) },
+                onAiClick = { onAi(lab) },
+                onLongClick = { renameTarget = lab }
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+
+    renameTarget?.let { target ->
+        RenameDialog(
+            lab = target,
+            onSave = { newTitle -> onRename(target, newTitle) },
+            onDismiss = { renameTarget = null }
+        )
+    }
+}
+
+/** Диалог переименования методички (CMS даёт файлам «мусорные» имена). */
+@Composable
+fun RenameDialog(
+    lab: Lab,
+    onSave: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var text by remember(lab.id) { mutableStateOf(lab.title) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color.White,
+        title = {
+            Text(
+                text = "Переименовать методичку",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Medium
+            )
+        },
+        text = {
+            TextField(
+                value = text,
+                onValueChange = { text = it },
+                singleLine = true,
+                label = { Text("Название", fontSize = 14.sp) },
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = FieldCream,
+                    unfocusedContainerColor = FieldCream,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent
+                ),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onSave(text)
+                onDismiss()
+            }) {
+                Text("Сохранить", color = AppDarkGreen, fontSize = 15.sp)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Отмена", color = Color(0xFF666666), fontSize = 15.sp)
+            }
+        }
+    )
 }
 
 @Composable
@@ -273,10 +228,7 @@ fun SidebarButton(
             .fillMaxWidth()
             .height(64.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
             Icon(
                 imageVector = icon,
                 contentDescription = title,
@@ -284,27 +236,30 @@ fun SidebarButton(
                 modifier = Modifier.size(32.dp)
             )
             Spacer(modifier = Modifier.width(16.dp))
-            Text(
-                text = title,
-                color = Color.White,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Normal
-            )
+            Text(text = title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Normal)
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MaterialCardItem(
-    material: StudyMaterial,
+    lab: Lab,
+    subtitle: String,
     onOpenClick: () -> Unit,
-    onAiClick: () -> Unit
+    onAiClick: () -> Unit,
+    onLongClick: () -> Unit = {}
 ) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = AppDarkGreen),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = onOpenClick,
+                onLongClick = onLongClick
+            )
     ) {
         Row(
             modifier = Modifier
@@ -331,7 +286,7 @@ fun MaterialCardItem(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = material.title,
+                    text = lab.title,
                     color = CardTextColor,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Medium,
@@ -340,27 +295,21 @@ fun MaterialCardItem(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Смотрели: ${material.timeAgo}",
+                    text = subtitle,
                     color = SubtitleTextColor,
-                    fontSize = 11.sp
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            CardActionButton(
-                icon = Icons.Default.ZoomIn,
-                label = "Открыть",
-                onClick = onOpenClick
-            )
+            CardActionButton(icon = Icons.Default.ZoomIn, label = "Открыть", onClick = onOpenClick)
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            CardActionButton(
-                icon = Icons.Default.AutoAwesome,
-                label = "ИИ-ассистент",
-                onClick = onAiClick
-            )
+            CardActionButton(icon = Icons.Default.AutoAwesome, label = "ИИ-ассистент", onClick = onAiClick)
         }
     }
 }
@@ -392,12 +341,7 @@ fun CardActionButton(
             )
         }
         Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = label,
-            color = Color.White,
-            fontSize = 9.sp,
-            lineHeight = 10.sp
-        )
+        Text(text = label, color = Color.White, fontSize = 9.sp, lineHeight = 10.sp)
     }
 }
 
@@ -437,8 +381,9 @@ fun AutoResizingText(
     )
 }
 
-@Preview(showBackground = true, showSystemUi = true)
 @Composable
-fun MainScreenPreview() {
-    MainScreen()
+fun EmptyListHint(text: String) {
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Text(text = text, fontSize = 15.sp, color = Color(0xFF4A6B40))
+    }
 }

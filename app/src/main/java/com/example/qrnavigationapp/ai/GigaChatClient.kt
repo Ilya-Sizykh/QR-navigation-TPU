@@ -56,23 +56,39 @@ class GigaChatClient(private val authKey: String = Secrets.GIGACHAT_AUTH_KEY) {
         history.takeLast(HISTORY_LIMIT).forEach { m ->
             messages.put(JSONObject().put("role", m.role).put("content", m.text))
         }
-        val payloadJson = JSONObject()
-            .put("model", MODEL)
-            .put("messages", messages)
-            .put("stream", false)
-        if (attachmentId != null) {
-            payloadJson.put("attachments", JSONArray().put(attachmentId))
-            payloadJson.put("function_call", "auto")
-        }
-        val payload = payloadJson.toString().toRequestBody(JSON_MEDIA)
-
         var lastError: Exception? = null
-        repeat(2) {
-            try {
-                return chatOnce(ensureToken(), payload)
-            } catch (e: Unauthorized) {
-                invalidateToken()
-                lastError = e
+        // На api.giga.chat старые имена моделей (GigaChat и др.) дают 404 "No such model" —
+        // пробуем актуальные по порядку: freemium-модель для физлиц, затем базовая GigaChat-2.
+        for (model in MODELS) {
+            val payloadJson = JSONObject()
+                .put("model", model)
+                .put("messages", messages)
+                .put("stream", false)
+            if (attachmentId != null) {
+                payloadJson.put("attachments", JSONArray().put(attachmentId))
+                payloadJson.put("function_call", "auto")
+            }
+            val payload = payloadJson.toString().toRequestBody(JSON_MEDIA)
+
+            var retriedUnauthorized = false
+            while (true) {
+                try {
+                    return chatOnce(ensureToken(), payload)
+                } catch (e: Unauthorized) {
+                    invalidateToken()
+                    if (retriedUnauthorized) {
+                        lastError = e
+                        break
+                    }
+                    retriedUnauthorized = true
+                } catch (e: GigaChatHttpException) {
+                    if (e.code == 404) {
+                        // модель не найдена — переходим к следующей из списка
+                        lastError = e
+                        break
+                    }
+                    throw e
+                }
             }
         }
         throw lastError ?: IOException("Неизвестная ошибка GigaChat")
@@ -200,7 +216,13 @@ class GigaChatClient(private val authKey: String = Secrets.GIGACHAT_AUTH_KEY) {
         private const val OAUTH_URL = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth"
         private const val CHAT_URL = "https://api.giga.chat/v1/chat/completions"
         private const val FILES_URL = "https://api.giga.chat/v1/files"
-        private const val MODEL = "GigaChat"
+
+        /** Актуальные модели api.giga.chat по порядку приоритета (404 → следующая). */
+        private val MODELS = listOf(
+            "GigaChat-3-Ultra", // freemium для физлиц
+            "GigaChat-2",       // базовая линейка GigaChat-2
+            "GigaChat"          // на случай, если старое имя снова станет доступно
+        )
         private const val HISTORY_LIMIT = 12
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
         private val FORM_MEDIA = "application/x-www-form-urlencoded".toMediaType()

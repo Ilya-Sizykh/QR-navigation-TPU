@@ -47,11 +47,15 @@ fun LoginScreen(
     onLoggedIn: () -> Unit
 ) {
     val session = container.session
-    var isRegister by rememberSaveable { mutableStateOf(!session.hasAccount) }
+    var mode by rememberSaveable { mutableStateOf(if (session.hasAccount) "login" else "register") }
     var name by rememberSaveable { mutableStateOf("") }
     var login by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var oldPassword by rememberSaveable { mutableStateOf("") }
+    var newPassword by rememberSaveable { mutableStateOf("") }
+    var confirmPassword by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf("") }
+    var notice by rememberSaveable { mutableStateOf("") }
 
     Column(
         modifier = Modifier
@@ -104,18 +108,41 @@ fun LoginScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
-                if (isRegister) {
+                if (mode == "register") {
                     LoginField(label = "ФИО", value = name, onValueChange = { name = it })
                     Spacer(modifier = Modifier.height(12.dp))
                 }
                 LoginField(label = "Логин", value = login, onValueChange = { login = it })
                 Spacer(modifier = Modifier.height(12.dp))
-                LoginField(
-                    label = "Пароль",
-                    value = password,
-                    onValueChange = { password = it },
-                    password = true
-                )
+                if (mode == "change") {
+                    LoginField(
+                        label = "Старый пароль",
+                        value = oldPassword,
+                        onValueChange = { oldPassword = it },
+                        password = true
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    LoginField(
+                        label = "Новый пароль",
+                        value = newPassword,
+                        onValueChange = { newPassword = it },
+                        password = true
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    LoginField(
+                        label = "Подтвердите пароль",
+                        value = confirmPassword,
+                        onValueChange = { confirmPassword = it },
+                        password = true
+                    )
+                } else {
+                    LoginField(
+                        label = "Пароль",
+                        value = password,
+                        onValueChange = { password = it },
+                        password = true
+                    )
+                }
 
                 if (error.isNotBlank()) {
                     Spacer(modifier = Modifier.height(10.dp))
@@ -126,20 +153,39 @@ fun LoginScreen(
                     )
                 }
 
+                if (notice.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = notice,
+                        fontSize = 13.sp,
+                        color = Color(0xFF2E7D32)
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(18.dp))
 
                 Button(
                     onClick = {
-                        val err = if (isRegister) {
-                            session.register(name, login, password)
-                        } else {
-                            session.signIn(login, password)
+                        val err = when (mode) {
+                            "register" -> session.register(name, login, password)
+                            "change" -> session.changePassword(login, oldPassword, newPassword, confirmPassword)
+                            else -> session.signIn(login, password)
                         }
                         if (err == null) {
                             error = ""
-                            onLoggedIn()
+                            notice = ""
+                            if (mode == "change") {
+                                notice = "Пароль изменён. Войдите"
+                                mode = "login"
+                                oldPassword = ""
+                                newPassword = ""
+                                confirmPassword = ""
+                            } else {
+                                onLoggedIn()
+                            }
                         } else {
                             error = err
+                            notice = ""
                         }
                     },
                     colors = ButtonDefaults.buttonColors(
@@ -152,7 +198,11 @@ fun LoginScreen(
                         .height(52.dp)
                 ) {
                     Text(
-                        text = if (isRegister) "Создать аккаунт" else "Войти",
+                        text = when (mode) {
+                            "register" -> "Создать аккаунт"
+                            "change" -> "Сменить пароль"
+                            else -> "Войти"
+                        },
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -160,13 +210,29 @@ fun LoginScreen(
 
                 TextButton(
                     onClick = {
-                        isRegister = !isRegister
+                        mode = if (mode == "register") "login" else "register"
                         error = ""
+                        notice = ""
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = if (isRegister) "Уже есть аккаунт — войти" else "Нет аккаунта — зарегистрироваться",
+                        text = if (mode == "register") "Уже есть аккаунт — войти" else "Нет аккаунта — зарегистрироваться",
+                        color = AppDarkGreen,
+                        fontSize = 14.sp
+                    )
+                }
+
+                TextButton(
+                    onClick = {
+                        mode = if (mode == "change") "login" else "change"
+                        error = ""
+                        notice = ""
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (mode == "change") "Вернуться ко входу" else "Сменить пароль",
                         color = AppDarkGreen,
                         fontSize = 14.sp
                     )

@@ -6,7 +6,6 @@ import com.example.qrnavigationapp.data.CatalogStore
 import com.example.qrnavigationapp.data.ChatStore
 import com.example.qrnavigationapp.data.SessionStore
 
-/** Все сервисы приложения в одном месте (создаётся один раз в MainActivity). */
 class AppContainer(context: Context) {
     val session: SessionStore = SessionStore(context)
     val catalog: CatalogStore = CatalogStore(context)

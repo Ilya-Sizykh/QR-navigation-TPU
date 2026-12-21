@@ -59,7 +59,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Текст методички (file.txt) — запасной контекст для ИИ. */
 private suspend fun readContext(container: AppContainer, labId: String): String? =
     withContext(Dispatchers.IO) {
         container.catalog.textFile(labId)
@@ -67,11 +66,6 @@ private suspend fun readContext(container: AppContainer, labId: String): String?
             ?.readText()
     }
 
-/**
- * Идентификатор PDF в хранилище GigaChat: кэшируется по версии файла,
- * при изменении методички PDF загружается заново. null — если загрузка
- * не удалась (тогда работает путь с текстовым контекстом).
- */
 private suspend fun resolveGigaFile(container: AppContainer, lab: Lab): String? {
     val cached = container.chats.gigaFile(lab.id)
     if (cached != null && cached.version == lab.version) return cached.id
@@ -90,10 +84,6 @@ private suspend fun resolveGigaFile(container: AppContainer, lab: Lab): String? 
     return uploaded
 }
 
-/**
- * Чат с ИИ-помощником. Отдельный диалог на каждую лабораторную работу.
- * Системный промпт-наставник + текст методички в качестве [КОНТЕКСТ].
- */
 @Composable
 fun ChatContent(
     lab: Lab?,
@@ -225,7 +215,6 @@ fun ChatContent(
                     scope.launch {
                         val result = runCatching {
                             val history = messages.toList()
-                            // 1) PDF методички → в хранилище GigaChat и вложение к диалогу
                             val attachmentId = resolveGigaFile(container, lab)
                             if (attachmentId != null) {
                                 try {
@@ -239,7 +228,6 @@ fun ChatContent(
                                 } catch (e: GigaChatHttpException) {
                                     Log.e("GigaChat", "Чат с вложением отклонён (код ${e.code}): ${e.message}")
                                     if (e.code in intArrayOf(400, 403, 413, 422)) {
-                                        // документ не подошёл (контекст/лимиты) — откат на текстовый контекст
                                         withContext(Dispatchers.IO) {
                                             container.ai.complete(
                                                 MentorPrompt.build(readContext(container, chatId)),
@@ -250,7 +238,6 @@ fun ChatContent(
                                     } else throw e
                                 }
                             } else {
-                                // 2) запасной путь: текст методички (file.txt) в [КОНТЕКСТ]
                                 val txtContext = readContext(container, chatId)
                                 if (txtContext == null) {
                                     Log.w("GigaChat", "Методичка не приложена: PDF не загрузился и file.txt отсутствует")

@@ -8,7 +8,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 
-/** Ссылка из внешнего мира (камера/сканер), ожидающая открытия в приложении. */
 class PendingQr(val raw: String)
 
 class MainActivity : ComponentActivity() {
@@ -34,7 +33,6 @@ class MainActivity : ComponentActivity() {
         pendingQr.value = pendingFrom(intent)
     }
 
-    /** qrtpu://lab/{id} либо прямая https-ссылка на .pdf из университетского хранилища. */
     private fun pendingFrom(intent: Intent?): PendingQr? {
         val data = intent?.data ?: return null
         val raw = data.toString()

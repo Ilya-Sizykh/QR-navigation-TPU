@@ -1,9 +1,5 @@
 package com.example.qrnavigationapp.data
 
-/**
- * Лабораторная работа (методичка) в локальной библиотеке приложения.
- * [url] — прямая ссылка на PDF в университетском хранилище (откуда был отсканирован QR).
- */
 data class Lab(
     val id: String,
     val title: String,
@@ -13,14 +9,12 @@ data class Lab(
     val textVersion: String?
 )
 
-/** Сообщение чата с ИИ-помощником. */
 data class ChatMessage(
-    val role: String, // "user" | "assistant"
+    val role: String,
     val text: String,
     val ts: Long = System.currentTimeMillis()
 )
 
-/** Состояние синхронизации каталога с сервером. */
 sealed interface SyncState {
     data object Idle : SyncState
     data object Running : SyncState
@@ -28,7 +22,6 @@ sealed interface SyncState {
     data object Success : SyncState
 }
 
-/** Человекочитаемое «сколько назад смотрели». */
 fun formatAgo(timestampMs: Long): String {
     val diff = System.currentTimeMillis() - timestampMs
     val minute = 60_000L

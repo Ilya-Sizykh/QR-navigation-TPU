@@ -19,7 +19,6 @@ System_Ext(cs, "cs.tpu.ru", "хранилище методичек (PDF), уни
 System_Ext(giga, "GigaChat API · Сбер", "чат-модель + Files API (чтение PDF), OAuth, freemium, работает в РФ")
 System_Ext(tool, "Инструмент преподавателя", "Kotlin-сервер (вне телефона): ссылка → QR для печати, PDF → TXT запасной контекст")
 
-' ── маршрут данных из демо: QR → скачивание → чтение → вопрос → подсказка ──
 Rel(student, scanner, "сканирует QR на установке")
 Rel(scanner, catalog, "ссылка из QR → загрузка PDF")
 Rel(catalog, pdfview, "открывает методичку")
@@ -28,7 +27,6 @@ Rel(catalog, cs, "GET PDF · HEAD — проверка версий")
 Rel(chat, giga, "вопрос + вложение PDF (Files API)")
 Rel(giga, chat, "подсказка-наставник (2–4 предложения)")
 
-' ── прочие связи ──
 Rel(chat, storage, "сохраняет историю и файлы")
 Rel(teacher, cs, "кладёт PDF методичек")
 Rel(teacher, tool, "ссылка → QR, PDF → TXT")

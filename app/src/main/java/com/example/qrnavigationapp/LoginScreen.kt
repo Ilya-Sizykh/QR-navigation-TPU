@@ -41,10 +41,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/**
- * Экран входа: локальная регистрация/вход + адрес сервера с методичками.
- * Сессия хранится на устройстве.
- */
 @Composable
 fun LoginScreen(
     container: AppContainer,

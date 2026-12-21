@@ -14,17 +14,8 @@ import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
-/** Ошибка ответа GigaChat API (код HTTP + текст). */
 class GigaChatHttpException(val code: Int, message: String) : IOException(message)
 
-/**
- * Клиент GigaChat API (Сбер): работает в России, для физлиц есть бесплатный
- * пакет токенов (freemium). Схема как у OpenAI:
- *  1) обмениваем Authorization Key на access-токен (живёт 30 минут);
- *  2) шлём chat/completions с Bearer-токеном;
- *  3) PDF методички можно загрузить в Files API и прикрепить к диалогу
- *     ([uploadPdf] + параметр attachments) — тогда ИИ читает сам документ.
- */
 class GigaChatClient(private val authKey: String = Secrets.GIGACHAT_AUTH_KEY) {
 
     private val http = OkHttpClient.Builder()
@@ -38,12 +29,6 @@ class GigaChatClient(private val authKey: String = Secrets.GIGACHAT_AUTH_KEY) {
     @Volatile
     private var tokenExpiresAtMs: Long = 0L
 
-    /**
-     * Полный диалог: system-промпт (правила + контекст методички) + история.
-     * Если задан [attachmentId] — PDF методички прикрепляется к запросу
-     * (GigaChat Files API) и служит контекстом для наставника.
-     * Блокирующий вызов — запускать из корутины на Dispatchers.IO.
-     */
     fun complete(
         systemPrompt: String,
         history: List<ChatMessage>,
@@ -57,9 +42,6 @@ class GigaChatClient(private val authKey: String = Secrets.GIGACHAT_AUTH_KEY) {
         history.takeLast(HISTORY_LIMIT).forEach { m ->
             messages.put(JSONObject().put("role", m.role).put("content", m.text))
         }
-        // Доки GigaChat: id файла кладётся в массив attachments ПОСЛЕДНЕГО
-        // пользовательского сообщения (не в корень запроса) — иначе сервер
-        // не видит документ и get_file_content не срабатывает.
         if (attachmentId != null && messages.length() > 0) {
             val target = (0 until messages.length())
                 .map { messages.getJSONObject(it) }
@@ -68,8 +50,6 @@ class GigaChatClient(private val authKey: String = Secrets.GIGACHAT_AUTH_KEY) {
             target.put("attachments", JSONArray().put(attachmentId))
         }
         var lastError: Exception? = null
-        // На api.giga.chat старые имена моделей (GigaChat и др.) дают 404 "No such model" —
-        // пробуем актуальные по порядку: freemium-модель для физлиц, затем базовая GigaChat-2.
         for (model in MODELS) {
             val payloadJson = JSONObject()
                 .put("model", model)
@@ -95,7 +75,6 @@ class GigaChatClient(private val authKey: String = Secrets.GIGACHAT_AUTH_KEY) {
                     retriedUnauthorized = true
                 } catch (e: GigaChatHttpException) {
                     if (e.code == 404) {
-                        // модель не найдена — переходим к следующей из списка
                         lastError = e
                         break
                     }
@@ -129,7 +108,6 @@ class GigaChatClient(private val authKey: String = Secrets.GIGACHAT_AUTH_KEY) {
             }
             val json = JSONObject(text)
             val access = json.getString("access_token")
-            // expires_at приходит либо в секундах, либо в миллисекундах
             val exp = json.optLong("expires_at", 0L)
             tokenExpiresAtMs = when {
                 exp <= 0L -> System.currentTimeMillis() + 30 * 60_000L
@@ -166,11 +144,6 @@ class GigaChatClient(private val authKey: String = Secrets.GIGACHAT_AUTH_KEY) {
         }
     }
 
-    /**
-     * Загружает PDF методички в хранилище GigaChat (Files API) и возвращает
-     * идентификатор файла для прикрепления к диалогу ([complete] + attachments).
-     * Блокирующий вызов — запускать на Dispatchers.IO.
-     */
     fun uploadPdf(bytes: ByteArray, fileName: String): String {
         if (authKey.isBlank()) {
             throw IOException("Не задан ключ GigaChat: впишите его в файл ai/Secrets.kt")
@@ -178,7 +151,6 @@ class GigaChatClient(private val authKey: String = Secrets.GIGACHAT_AUTH_KEY) {
         ensureToken()
         var result = doUpload(bytes, fileName)
         if (result.first == 401) {
-            // токен истёк — обновляем и пробуем ещё раз
             invalidateToken()
             ensureToken()
             result = doUpload(bytes, fileName)
@@ -230,11 +202,10 @@ class GigaChatClient(private val authKey: String = Secrets.GIGACHAT_AUTH_KEY) {
         private const val CHAT_URL = "https://api.giga.chat/v1/chat/completions"
         private const val FILES_URL = "https://api.giga.chat/v1/files"
 
-        /** Актуальные модели api.giga.chat по порядку приоритета (404 → следующая). */
         private val MODELS = listOf(
-            "GigaChat-3-Ultra", // freemium для физлиц
-            "GigaChat-2",       // базовая линейка GigaChat-2
-            "GigaChat"          // на случай, если старое имя снова станет доступно
+            "GigaChat-3-Ultra",
+            "GigaChat-2",
+            "GigaChat"
         )
         private const val HISTORY_LIMIT = 12
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()

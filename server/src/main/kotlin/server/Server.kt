@@ -15,24 +15,6 @@ import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
-/**
- * Мини-сервер методических указаний (без внешних веб-фреймворков, только JDK + PDFBox + ZXing).
- *
- * Запуск:  ./gradlew :server:run
- * Папка с методичками (PDF):  server/materials/ (файлы .pdf)
- *
- * Эндпоинты:
- *   GET /               — рабочая страница: список PDF, тексты для ИИ, генератор QR
- *   GET /api/catalog    — каталог лабораторных (id, название, версии файлов)
- *   GET /files/{id}     — PDF-файл методички
- *   GET /files/{id}/text— текст методички (контекст для ИИ)
- *   GET /qr.png?url=... — QR-код для прямой ссылки на PDF в хранилище
- *   GET /qr/{id}.png    — QR-код со ссылкой qrtpu://lab/{id} (отладочный)
- *
- * Роль инструмента: готовит файлы для загрузки в университетское хранилище
- * (PDF + .txt с текстом) и генерирует QR-коды для печати. Приложение качает
- * методички напрямую по HTTPS, сервер при работе не нужен.
- */
 
 data class Lab(
     val id: String,
@@ -46,7 +28,7 @@ data class Lab(
 
 private val gson = Gson()
 private lateinit var materialsDir: File
-private val versionCache = ConcurrentHashMap<String, Pair<Long, String>>() // fileName → (lastModified+size, version)
+private val versionCache = ConcurrentHashMap<String, Pair<Long, String>>()
 
 fun main(args: Array<String>) {
     val port = args.getOrNull(0)?.toIntOrNull() ?: 8080
@@ -99,7 +81,6 @@ private fun handle(exchange: HttpExchange) {
                 gson.toJson(mapOf("labs" to catalog)).toByteArray(Charsets.UTF_8))
         }
         path == "/qr.png" -> {
-            // QR для прямой ссылки на PDF в хранилище: /qr.png?url=https://.../file.pdf
             val query = exchange.requestURI.query
             val url = query
                 ?.takeIf { it.contains("url=") }
@@ -144,7 +125,6 @@ private fun handleFile(exchange: HttpExchange, rest: String) {
     }
 }
 
-/** Сканирует папку с PDF, для каждой методички считает id и версию содержимого. */
 private fun scanCatalog(): List<Lab> {
     val files = materialsDir.listFiles { f -> f.isFile && f.name.endsWith(".pdf", ignoreCase = true) }
         ?.sortedBy { it.name.lowercase() }

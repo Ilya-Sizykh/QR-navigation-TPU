@@ -60,10 +60,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/**
- * Просмотрщик методички: вертикальная прокрутка страниц PDF,
- * счётчик страниц и нижняя панель с названием и кнопкой ИИ-ассистента.
- */
 @Composable
 fun PdfContent(
     lab: Lab?,
@@ -88,7 +84,6 @@ fun PdfContent(
         }
         val file = catalog.pdfFile(lab.id)
         if (!file.exists() && lab.url != null) {
-            // файла ещё нет (или его удалили) — качаем с университетского хранилища
             val ok = withContext(Dispatchers.IO) {
                 runCatching { catalog.ensureDownloaded(lab) }.isSuccess
             }
@@ -132,7 +127,6 @@ fun PdfContent(
 
             when {
                 errorText.isNotEmpty() && holder == null -> {
-                    // методичка не найдена / не скачалась
                     NotFoundPanel(
                         message = if (lab == null) "Методичка не найдена в библиотеке" else errorText,
                         onRetry = {
@@ -288,10 +282,6 @@ private fun PdfPageItem(holder: PdfHolder, index: Int, widthPx: Int) {
     }
 }
 
-/**
- * Обёртка над PdfRenderer: открывает PDF, рендерит страницы в кэш (LRU),
- * отдаёт размеры страниц. Потокобезопасна (все операции под локом).
- */
 private class PdfHolder(file: File) {
 
     private val lock = Any()
@@ -299,7 +289,6 @@ private class PdfHolder(file: File) {
         ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
     private val renderer = PdfRenderer(pfd)
     private val sizeCache = HashMap<Int, Pair<Int, Int>>()
-    // maxSize в килобайтах (sizeOf ниже возвращает byteCount/1024) — ~48 МБ под страницы
     private val bitmapCache = object : android.util.LruCache<Int, Bitmap>(48 * 1024) {
         override fun sizeOf(key: Int, value: Bitmap): Int = value.byteCount / 1024
     }

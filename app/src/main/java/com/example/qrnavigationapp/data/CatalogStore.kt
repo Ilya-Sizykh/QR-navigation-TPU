@@ -16,17 +16,6 @@ import java.net.URLDecoder
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
-/**
- * Локальная библиотека методичек.
- *
- * Методички лежат в университетском HTTPS-хранилище (например, cs.tpu.ru),
- * приложение скачивает их по прямым ссылкам из QR-кодов:
- *  - при сканировании ссылка регистрируется ([registerUrl]) и файл качается;
- *  - [sync] периодически проверяет заголовки ответа (Last-Modified/ETag/длина)
- *    и перекачивает только изменившиеся файлы;
- *  - рядом с `file.pdf` ожидается `file.txt` — текст методички для ИИ-контекста.
- * Локальные копии доступны офлайн.
- */
 class CatalogStore(context: Context) {
 
     private val appContext = context.applicationContext
@@ -62,10 +51,6 @@ class CatalogStore(context: Context) {
         runCatching { viewedFile.writeText(JSONObject(map).toString()) }
     }
 
-    /**
-     * Регистрирует методичку по прямой ссылке из QR-кода (id стабильно
-     * вычисляется из ссылки, повторное сканирование не создаёт дубликат).
-     */
     fun registerUrl(url: String): Lab {
         val normalized = url.trim().substringBefore('#')
         val id = sha1(normalized).take(8)
@@ -93,7 +78,6 @@ class CatalogStore(context: Context) {
         persist(updated)
     }
 
-    /** Проверяет все методички и докачивает недостающие/изменённые файлы. */
     suspend fun sync() = withContext(Dispatchers.IO) {
         if (_sync.value is SyncState.Running) return@withContext
         _sync.value = SyncState.Running
@@ -107,21 +91,16 @@ class CatalogStore(context: Context) {
         }
     }
 
-    /**
-     * Скачивает PDF (и текст для ИИ), если их нет локально или они изменились
-     * на хранилище. Блокирующий сетевой вызов — запускать на Dispatchers.IO.
-     */
     fun ensureDownloaded(lab: Lab) {
         val url = lab.url ?: return
         val lock = synchronized(downloadLocks) { downloadLocks.getOrPut(lab.id) { Any() } }
         synchronized(lock) {
             var current = lab
 
-            // --- PDF ---
             val pdf = pdfFile(lab.id)
             val pdfRemote = remoteVersion(url)
             val pdfNeedsDownload = when {
-                pdfRemote is Remote.Absent -> false // на хранилище файла уже нет — оставляем локальную копию
+                pdfRemote is Remote.Absent -> false
                 !pdf.exists() -> true
                 pdfRemote is Remote.Known && pdfRemote.value != current.version -> true
                 else -> false
@@ -131,7 +110,6 @@ class CatalogStore(context: Context) {
                 current = current.copy(version = version)
             }
 
-            // --- текст методички для ИИ (file.pdf → file.txt) ---
             val textUrl = textUrlOf(url)
             if (textUrl != null) {
                 val txt = textFile(lab.id)
@@ -177,7 +155,6 @@ class CatalogStore(context: Context) {
         }
     }
 
-    // ------------------------------------------------------------------ net
 
     private sealed interface Remote {
         data class Known(val value: String) : Remote
@@ -185,7 +162,6 @@ class CatalogStore(context: Context) {
         data object Unknown : Remote
     }
 
-    /** Версия файла на хранилище через HEAD (изменения = другой заголовок). */
     private fun remoteVersion(url: String): Remote = try {
         http.newCall(Request.Builder().url(url).head().build()).execute().use { resp ->
             when {
@@ -198,7 +174,6 @@ class CatalogStore(context: Context) {
         Remote.Unknown
     }
 
-    /** Скачивает файл и возвращает его «версию» (заголовки ответа). */
     private fun download(url: String, dest: File): String {
         val resp = http.newCall(Request.Builder().url(url).build()).execute()
         resp.use {
@@ -228,7 +203,6 @@ class CatalogStore(context: Context) {
         }
     }
 
-    // ------------------------------------------------------------- helpers
 
     private fun textUrlOf(url: String): String? {
         val clean = url.substringBefore('?').substringBefore('#')

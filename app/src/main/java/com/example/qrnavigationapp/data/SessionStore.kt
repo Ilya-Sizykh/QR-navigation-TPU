@@ -4,9 +4,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import java.security.MessageDigest
 
-/**
- * Локальная авторизация: регистрация/вход на устройстве и хранение сессии.
- */
 class SessionStore(context: Context) {
 
     private val prefs: SharedPreferences =
@@ -17,7 +14,6 @@ class SessionStore(context: Context) {
     val userName: String get() = prefs.getString(KEY_NAME, "") ?: ""
     val login: String get() = prefs.getString(KEY_LOGIN, "") ?: ""
 
-    /** null — успех, иначе текст ошибки для пользователя. */
     fun register(name: String, login: String, password: String): String? {
         if (name.isBlank() || login.isBlank() || password.isBlank()) return "Заполните все поля"
         if (prefs.contains(KEY_LOGIN)) return "Аккаунт уже создан — войдите"
@@ -30,7 +26,6 @@ class SessionStore(context: Context) {
         return null
     }
 
-    /** null — успех, иначе текст ошибки для пользователя. */
     fun signIn(login: String, password: String): String? {
         if (login.isBlank() || password.isBlank()) return "Заполните все поля"
         val stored = prefs.getString(KEY_LOGIN, null) ?: return "Сначала зарегистрируйтесь"

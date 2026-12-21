@@ -48,10 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
-/**
- * Общий каркас экранов приложения: боковое меню (Поиск / Недавние / ИИ-ассистент),
- * верхняя панель с пользователем и выходом, опциональная круглая кнопка QR-сканера.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppScaffold(

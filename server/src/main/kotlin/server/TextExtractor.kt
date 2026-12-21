@@ -4,7 +4,6 @@ import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.text.PDFTextStripper
 import java.io.File
 
-/** Извлекает текст из PDF и кэширует результат рядом с файлом (materials/.cache/{id}.txt). */
 object TextExtractor {
 
     fun extractText(pdf: File, cacheFile: File): String? {
@@ -19,7 +18,6 @@ object TextExtractor {
             cacheFile.writeText(text, Charsets.UTF_8)
             text
         } catch (e: Exception) {
-            // повреждённый PDF или не-текстовый (скан) документ — просто не даём контекст ИИ
             System.err.println("[server] Не удалось извлечь текст из ${pdf.name}: ${e.message}")
             null
         }

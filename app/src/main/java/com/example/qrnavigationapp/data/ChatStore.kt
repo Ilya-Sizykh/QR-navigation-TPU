@@ -5,10 +5,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-/** Ссылка на PDF, загруженный в хранилище GigaChat (Files API). */
 data class GigaFileRef(val id: String, val version: String)
 
-/** Хранит историю диалогов с ИИ-помощником: отдельный чат на каждую лабораторную работу. */
 class ChatStore(context: Context) {
 
     private val dir = File(context.applicationContext.filesDir, "chats").apply { mkdirs() }
@@ -16,10 +14,6 @@ class ChatStore(context: Context) {
 
     private fun file(labId: String): File = File(dir, "$labId.json")
 
-    /**
-     * Идентификатор PDF методички, уже загруженного в GigaChat
-     * (null — ещё не загружался или версия файла изменилась).
-     */
     fun gigaFile(labId: String): GigaFileRef? = runCatching {
         if (!gigaFilesFile.exists()) return null
         val obj = JSONObject(gigaFilesFile.readText()).optJSONObject(labId) ?: return null

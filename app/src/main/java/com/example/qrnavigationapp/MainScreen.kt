@@ -59,7 +59,6 @@ val CardTextColor = Color.White
 val SubtitleTextColor = Color(0xFFE0E0E0)
 val FieldCream = Color(0xFFF4FFE9)
 
-/** Контент главного экрана: список «Просмотренные». */
 @Composable
 fun MainContent(
     labs: List<Lab>,
@@ -123,7 +122,6 @@ fun MainContent(
     }
 }
 
-/** Общий список карточек методичек (используется в поиске и выборе лабы для ИИ). */
 @Composable
 fun LabCardsList(
     labs: List<Lab>,
@@ -162,7 +160,6 @@ fun LabCardsList(
     }
 }
 
-/** Диалог переименования методички (CMS даёт файлам «мусорные» имена). */
 @Composable
 fun RenameDialog(
     lab: Lab,

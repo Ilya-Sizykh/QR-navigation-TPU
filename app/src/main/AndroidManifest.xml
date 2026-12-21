@@ -32,10 +32,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- При наведении на QR-код открывается приложение:
-                 1) схема приложения qrtpu://lab/{id};
-                 2) https-ссылки на PDF в хранилище ТПУ (появляется выбор
-                    «открыть в браузере или в приложении»). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
 

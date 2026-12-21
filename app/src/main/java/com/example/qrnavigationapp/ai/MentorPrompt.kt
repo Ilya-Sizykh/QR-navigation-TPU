@@ -1,9 +1,5 @@
 package com.example.qrnavigationapp.ai
 
-/**
- * Системный промпт ИИ-помощника: доброжелательный учебный наставник,
- * который ведёт студента к ответу сам, не выдаёт готовых ответов.
- */
 object MentorPrompt {
 
     const val SYSTEM: String = """Ты — доброжелательный учебный наставник. Твоя цель — помочь ученику САМОСТОЯТЕЛЬНО прийти к правильному ответу.
@@ -18,7 +14,6 @@ object MentorPrompt {
 
     private const val MAX_CONTEXT_CHARS = 12_000
 
-    /** Собирает system-промпт: правила + текст методички в скобках [КОНТЕКСТ]. */
     fun build(contextText: String?): String {
         val context = contextText
             ?.takeIf { it.isNotBlank() }
@@ -27,10 +22,6 @@ object MentorPrompt {
         return "$SYSTEM\n\n[КОНТЕКСТ]\n$context"
     }
 
-    /**
-     * Вариант промпта, когда PDF методички прикреплён к запросу файлом
-     * (GigaChat Files API): контекстом служит сам документ.
-     */
     fun buildWithAttachment(title: String): String =
         "$SYSTEM\n\n[КОНТЕКСТ]\n" +
             "Методичка по теме «$title» приложена к этому диалогу в виде PDF-файла. " +

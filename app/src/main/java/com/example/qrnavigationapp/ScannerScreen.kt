@@ -56,10 +56,6 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import kotlinx.coroutines.CompletableDeferred
 
-/**
- * Экран сканера: камера с зелёной рамкой, распознавание QR-кода
- * со ссылкой qrtpu://lab/{id} (и intent://-ссылкой).
- */
 @OptIn(ExperimentalGetImage::class)
 @Composable
 fun ScannerContent(onQrDetected: (String) -> Unit) {
@@ -186,7 +182,6 @@ fun ScannerContent(onQrDetected: (String) -> Unit) {
                 analysis
             )
         } catch (e: Exception) {
-            // камера недоступна (нет камеры / занята другим приложением)
         }
     }
 
@@ -208,7 +203,6 @@ fun ScannerContent(onQrDetected: (String) -> Unit) {
             modifier = Modifier.fillMaxSize()
         )
 
-        // Зелёная рамка-цель
         Canvas(
             modifier = Modifier
                 .align(Alignment.Center)
@@ -220,16 +214,12 @@ fun ScannerContent(onQrDetected: (String) -> Unit) {
             val w = size.width
             val h = size.height
 
-            // верх-лево
             drawLine(c, Offset(0f, len), Offset(0f, 0f), stroke, cap = StrokeCap.Round)
             drawLine(c, Offset(0f, 0f), Offset(len, 0f), stroke, cap = StrokeCap.Round)
-            // верх-право
             drawLine(c, Offset(w - len, 0f), Offset(w, 0f), stroke, cap = StrokeCap.Round)
             drawLine(c, Offset(w, 0f), Offset(w, len), stroke, cap = StrokeCap.Round)
-            // низ-лево
             drawLine(c, Offset(0f, h - len), Offset(0f, h), stroke, cap = StrokeCap.Round)
             drawLine(c, Offset(0f, h), Offset(len, h), stroke, cap = StrokeCap.Round)
-            // низ-право
             drawLine(c, Offset(w - len, h), Offset(w, h), stroke, cap = StrokeCap.Round)
             drawLine(c, Offset(w, h - len), Offset(w, h), stroke, cap = StrokeCap.Round)
         }
@@ -244,7 +234,6 @@ fun ScannerContent(onQrDetected: (String) -> Unit) {
                 .padding(top = 190.dp)
         )
 
-        // Кнопка включения фонарика (по макету — белый круг внизу)
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)

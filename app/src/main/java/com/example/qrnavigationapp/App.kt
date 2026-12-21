@@ -15,10 +15,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.qrnavigationapp.data.SyncState
 
-/**
- * Корневой экран: навигация между всеми страницами + обработка ссылок
- * из QR-кодов (qrtpu://lab/{id} и прямые https-ссылки на PDF).
- */
 @Composable
 fun QrNavApp(
     container: AppContainer,
@@ -31,28 +27,24 @@ fun QrNavApp(
 
     fun logout() {
         session.logout()
-        // пока пользователь был внутри, на главном экране стек всегда начинался с main
         navController.navigate("login") {
             popUpTo("main") { inclusive = true }
         }
     }
 
     fun openLabList() {
-        // «Недавние» — главный экран со списком просмотренных
         navController.navigate("main") {
             popUpTo("main") { inclusive = false }
             launchSingleTop = true
         }
     }
 
-    /** Ссылка из QR → маршрут (регистрирует новую методичку при необходимости). */
     fun routeForRawQr(raw: String): String? = when (val target = parseQrContent(raw)) {
         is QrTarget.LabId -> "pdf/${target.id}"
         is QrTarget.PdfUrl -> "pdf/${container.catalog.registerUrl(target.url).id}"
         null -> null
     }
 
-    // Внешняя ссылка, пришедшая из камеры/сканера, пока приложение уже открыто
     val pending = pendingQr.value
     LaunchedEffect(pending) {
         val raw = pending?.raw ?: return@LaunchedEffect
@@ -71,7 +63,6 @@ fun QrNavApp(
                 onLoggedIn = {
                     val raw = pendingQr.value?.raw
                     pendingQr.value = null
-                    // сначала главный, чтобы стек всегда начинался с main (важно для logout)
                     navController.navigate("main") {
                         popUpTo("login") { inclusive = true }
                     }
@@ -250,20 +241,12 @@ fun QrNavApp(
     }
 }
 
-/** Что нашли в содержимом QR-кода. */
 sealed interface QrTarget {
-    /** Ссылка вида qrtpu://lab/{id} (сгенерированный нами QR). */
     data class LabId(val id: String) : QrTarget
 
-    /** Прямая https-ссылка на PDF в университетском хранилище. */
     data class PdfUrl(val url: String) : QrTarget
 }
 
-/**
- * Разбирает содержимое QR-кода:
- *  - qrtpu://lab/{id}, intent://lab/{id}..., .../lab/{id}, чистый id → [QrTarget.LabId];
- *  - прямые https-ссылки на файлы .pdf ( университетское хранилище ) → [QrTarget.PdfUrl].
- */
 fun parseQrContent(raw: String): QrTarget? {
     val trimmed = raw.trim()
     return when {

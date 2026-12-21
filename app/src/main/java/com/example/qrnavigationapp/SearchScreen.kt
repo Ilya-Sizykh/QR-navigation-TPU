@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.qrnavigationapp.data.Lab
 
-/** Экран «Поиск»: поиск лабораторных работ по названию. */
 @Composable
 fun SearchContent(
     labs: List<Lab>,
@@ -99,7 +98,6 @@ fun SearchContent(
     }
 }
 
-/** Экран выбора лабораторной для ИИ-ассистента (пункт бокового меню). */
 @Composable
 fun AiPickerContent(
     labs: List<Lab>,

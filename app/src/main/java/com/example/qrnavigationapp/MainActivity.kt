@@ -1,98 +1,48 @@
 package com.example.qrnavigationapp
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 
-sealed class AppScreen {
-    data object Main : AppScreen()
-    data object Search : AppScreen()
-    data class Pdf(val title: String) : AppScreen()
-    data object Scanner : AppScreen()
-    data class AiChat(val fromTitle: String? = null) : AppScreen()
-}
+class PendingQr(val raw: String)
 
 class MainActivity : ComponentActivity() {
+
+    private val pendingQr: MutableState<PendingQr?> = mutableStateOf(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingQr.value = pendingFrom(intent)
         enableEdgeToEdge()
+
+        val container = AppContainer(applicationContext)
         setContent {
-            var currentScreen by remember { mutableStateOf<AppScreen>(AppScreen.Main) }
-            var isLoggedIn by remember { mutableStateOf(true) }
+            QrNavApp(
+                container = container,
+                pendingQr = pendingQr
+            )
+        }
+    }
 
-            BackHandler(enabled = currentScreen !is AppScreen.Main) {
-                currentScreen = AppScreen.Main
-            }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        pendingQr.value = pendingFrom(intent)
+    }
 
-            val userName = if (isLoggedIn) "Иванов Сергей" else "Гость"
+    private fun pendingFrom(intent: Intent?): PendingQr? {
+        val data = intent?.data ?: return null
+        val raw = data.toString()
+        return when {
+            data.scheme == "qrtpu" && data.host == "lab" -> PendingQr(raw)
+            data.scheme == "https" &&
+                raw.substringBefore('?').substringBefore('#').endsWith(".pdf", ignoreCase = true) ->
+                PendingQr(raw)
 
-            when (val screen = currentScreen) {
-                is AppScreen.Main -> {
-                    MainScreen(
-                        userFullName = userName,
-                        onLogoutClick = { isLoggedIn = !isLoggedIn },
-                        onSearchClick = { currentScreen = AppScreen.Search },
-                        onScanQrClick = { currentScreen = AppScreen.Scanner },
-                        onOpenMaterial = { material ->
-                            currentScreen = AppScreen.Pdf(material.title)
-                        },
-                        onAiAssistClick = { material ->
-                            currentScreen = AppScreen.AiChat(material.title)
-                        }
-                    )
-                }
-
-                is AppScreen.Search -> {
-                    SearchScreen(
-                        userFullName = userName,
-                        onNavigateToMain = { currentScreen = AppScreen.Main },
-                        onNavigateToAi = { currentScreen = AppScreen.AiChat() },
-                        onLogoutClick = { isLoggedIn = !isLoggedIn },
-                        onScanQrClick = { currentScreen = AppScreen.Scanner },
-                        onOpenMaterial = { material ->
-                            currentScreen = AppScreen.Pdf(material.title)
-                        },
-                        onAiAssistClick = { material ->
-                            currentScreen = AppScreen.AiChat(material.title)
-                        }
-                    )
-                }
-
-                is AppScreen.Pdf -> {
-                    PdfScreen(
-                        title = screen.title,
-                        userName = if (isLoggedIn) "Сергей" else "Гость",
-                        onBackClick = { currentScreen = AppScreen.Main },
-                        onAiAssistClick = {
-                            currentScreen = AppScreen.AiChat(screen.title)
-                        }
-                    )
-                }
-
-                is AppScreen.Scanner -> {
-                    ScannerScreen(
-                        onBackClick = { currentScreen = AppScreen.Main },
-                        onQrCaptured = {
-                            currentScreen = AppScreen.Pdf("Программирование микроконтроллеров на As...")
-                        }
-                    )
-                }
-
-                is AppScreen.AiChat -> {
-                    AiAssistantScreen(
-                        userFullName = userName,
-                        onNavigateToMain = { currentScreen = AppScreen.Main },
-                        onNavigateToSearch = { currentScreen = AppScreen.Search },
-                        onLogoutClick = { isLoggedIn = !isLoggedIn }
-                    )
-                }
-            }
+            else -> null
         }
     }
 }

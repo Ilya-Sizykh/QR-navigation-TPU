@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR-Навигация ТПУ — подготовка методичек</title>
+<style>
+  :root { --green: #2e821d; --light: #d4f8c4; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--light); margin: 0; padding: 24px; color: #111; }
+  header { background: var(--green); color: #fff; padding: 16px 24px; border-radius: 16px; margin-bottom: 20px; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header p { margin: 6px 0 0; font-size: 13px; opacity: .9; }
+  .hint { background: #fff; border-left: 4px solid var(--green); padding: 12px 16px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; line-height: 1.55; }
+  .hint ol { margin: 8px 0 0; padding-left: 20px; }
+  .card { background: #fff; border-radius: 16px; padding: 20px; margin-bottom: 20px; }
+  .card h2 { margin: 0 0 12px; font-size: 16px; color: var(--green); }
+  .qr-tool { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+  .qr-tool input { flex: 1; min-width: 320px; padding: 12px 14px; border: 2px solid var(--green); border-radius: 10px; font-size: 14px; }
+  .qr-tool img { width: 180px; height: 180px; border: 1px solid #e2e2e2; border-radius: 12px; display: none; }
+  .qr-tool .empty { color: #888; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 16px; overflow: hidden; }
+  th, td { padding: 12px 16px; text-align: left; font-size: 14px; border-bottom: 1px solid #eef5ea; }
+  th { background: var(--green); color: #fff; font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  td.title { font-weight: 600; }
+  code { background: #f1f1f1; padding: 2px 6px; border-radius: 6px; font-size: 12px; word-break: break-all; }
+  .muted { color: #777; font-size: 12px; }
+  .empty { padding: 30px; text-align: center; color: #555; background: #fff; border-radius: 16px; }
+  a { color: var(--green); }
+  .step { display: inline-block; background: var(--green); color: #fff; border-radius: 50%; width: 20px; height: 20px; text-align: center; line-height: 20px; font-size: 12px; margin-right: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>QR-Навигация учебных материалов</h1>
+  <p>Подготовка методичек к загрузке в хранилище ТПУ · <span id="count">…</span></p>
+</header>
+
+<div class="hint">
+  <b>Как это работает:</b>
+  <ol>
+    <li><span class="step">1</span>Положи PDF методичек в <code>server/materials</code> и запусти <code>./gradlew :server:run</code>.</li>
+    <li><span class="step">2</span>Скачай готовые <b>.txt</b> (текст нужен ИИ-наставнику) и передай <b>PDF + TXT</b> преподавателю/админу для загрузки на <code>cs.tpu.ru</code>.</li>
+    <li><span class="step">3</span>Получи ссылку на загруженный PDF, вставь её ниже — получишь QR-код для печати рядом с установкой.</li>
+    <li><span class="step">4</span>Студент сканирует QR в приложении — методичка скачивается, открывается и попадает в «Просмотренные».</li>
+  </ol>
+  Обновление методички: админ заменяет файл <b>по тому же URL</b> — приложение само заметит изменение (Last-Modified) и перекачает файл.
+</div>
+
+<div class="card">
+  <h2>QR-код по ссылке на PDF</h2>
+  <div class="qr-tool">
+    <input id="urlInput" type="url" placeholder="https://cs.tpu.ru/upload/medialibrary/.../file.pdf" oninput="updateQr()">
+    <img id="qrImg" alt="QR">
+    <div id="qrHint" class="empty">Вставь ссылку — здесь появится QR-код.<br>Нажми на картинку, чтобы распечатать.</div>
+  </div>
+</div>
+
+<div id="content">Загрузка списка PDF…</div>
+
+<script>
+function updateQr() {
+  const url = document.getElementById('urlInput').value.trim();
+  const img = document.getElementById('qrImg');
+  const hint = document.getElementById('qrHint');
+  if (url.startsWith('http')) {
+    img.src = '/qr.png?url=' + encodeURIComponent(url);
+    img.style.display = 'block';
+    hint.style.display = 'none';
+    img.onclick = () => window.open(img.src, '_blank');
+  } else {
+    img.style.display = 'none';
+    hint.style.display = 'block';
+  }
+}
+
+async function load() {
+  const el = document.getElementById('content');
+  try {
+    const res = await fetch('/api/catalog');
+    const data = await res.json();
+    const labs = data.labs || [];
+    document.getElementById('count').textContent = labs.length + ' PDF в папке materials';
+    if (!labs.length) {
+      el.innerHTML = '<div class="empty">Пока нет ни одного PDF в папке <code>server/materials</code>.</div>';
+      return;
+    }
+    const rows = labs.map(lab => `
+      <tr>
+        <td class="title">${escapeHtml(lab.title)}</td>
+        <td><a href="/files/${lab.id}" download>Скачать PDF</a></td>
+        <td>${lab.hasText
+            ? `<a href="/files/${lab.id}/text" download>Скачать TXT</a> <span class="muted">✓</span>`
+            : '<span class="muted">текст извлечь не удалось</span>'}</td>
+        <td><span class="muted">версия: ${lab.version}<br>размер: ${formatSize(lab.size)}</span></td>
+      </tr>`).join('');
+    el.innerHTML = `<table>
+      <tr><th>Название</th><th>PDF</th><th>Текст для ИИ</th><th>Файл</th></tr>
+      ${rows}</table>`;
+  } catch (e) {
+    el.innerHTML = '<div class="empty">Ошибка: ' + escapeHtml(e.message) + '</div>';
+  }
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function formatSize(b) {
+  if (b > 1048576) return (b / 1048576).toFixed(1) + ' МБ';
+  if (b > 1024) return Math.round(b / 1024) + ' КБ';
+  return b + ' Б';
+}
+load();
+setInterval(load, 15000);
+</script>
+</body>
+</html>

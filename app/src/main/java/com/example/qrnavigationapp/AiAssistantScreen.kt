@@ -52,7 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
-data class ChatMessage(
+data class AiChatMessage(
     val isUser: Boolean,
     val text: String
 )
@@ -79,10 +79,10 @@ fun AiAssistantScreen(
 
     val messages = remember {
         mutableStateListOf(
-            ChatMessage(isUser = true, text = "Lorem ipsum dolor sit amet, consectetur adipiscing elit."),
-            ChatMessage(isUser = false, text = "Donec nec dapibus diam. Fusce vitae tempus ante. Vivamus cursus hendrerit orci vitae maximus. Sed at ex vel diam tristique lacinia eget sit amet augue. Quisque lacus neque, mattis et elementum a, accumsan eget enim."),
-            ChatMessage(isUser = true, text = "Sed at ex vel diam tristique lacinia eget sit amet augue. Quisque lacus neque, mattis et elementum a, accumsan eget enim."),
-            ChatMessage(isUser = false, text = "Donec nec dapibus diam. Fusce vitae tempus ante. Vivamus cursus hendrerit orci vitae maximus. Sed at ex vel diam tristique lacinia eget sit amet augue. Quisque lacus neque, mattis et elementum a, accumsan eget enim.")
+            AiChatMessage(isUser = true, text = "Lorem ipsum dolor sit amet, consectetur adipiscing elit."),
+            AiChatMessage(isUser = false, text = "Donec nec dapibus diam. Fusce vitae tempus ante. Vivamus cursus hendrerit orci vitae maximus. Sed at ex vel diam tristique lacinia eget sit amet augue. Quisque lacus neque, mattis et elementum a, accumsan eget enim."),
+            AiChatMessage(isUser = true, text = "Sed at ex vel diam tristique lacinia eget sit amet augue. Quisque lacus neque, mattis et elementum a, accumsan eget enim."),
+            AiChatMessage(isUser = false, text = "Donec nec dapibus diam. Fusce vitae tempus ante. Vivamus cursus hendrerit orci vitae maximus. Sed at ex vel diam tristique lacinia eget sit amet augue. Quisque lacus neque, mattis et elementum a, accumsan eget enim.")
         )
     }
 
@@ -194,7 +194,7 @@ fun AiAssistantScreen(
                     IconButton(
                         onClick = {
                             if (inputText.isNotBlank()) {
-                                messages.add(ChatMessage(isUser = true, text = inputText))
+                                messages.add(AiChatMessage(isUser = true, text = inputText))
                                 inputText = ""
                             }
                         },
